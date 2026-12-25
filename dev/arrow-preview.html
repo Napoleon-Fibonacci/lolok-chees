@@ -1,0 +1,248 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Lolok Chees - arrow preview</title>
+<style>
+  body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: #262421; color: #ddd; display: flex; gap: 28px; padding: 24px; flex-wrap: wrap; }
+  .board-wrap { position: relative; width: 480px; height: 480px; flex: none; }
+  .board { position: absolute; inset: 0; }
+  .square { position: absolute; width: 60px; height: 60px; }
+  .light { background: #ebecd0; }
+  .dark { background: #739552; }
+  .piece { position: absolute; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 44px; line-height: 1; pointer-events: none; }
+  .piece.w { color: #fff; text-shadow: 0 0 2px #000, 0 1px 1px #000; }
+  .piece.b { color: #1a1a1a; text-shadow: 0 0 2px #ffffff30; }
+  svg.overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .panel { width: 340px; }
+  h1 { font-size: 15px; margin: 0 0 14px; color: #fff; }
+  label.row { display: grid; grid-template-columns: 140px 1fr 52px; gap: 10px; align-items: center; margin: 8px 0; }
+  label.row span.v { text-align: right; font: 12px ui-monospace, Consolas, monospace; color: #aaa; }
+  input[type=range] { width: 100%; accent-color: #22c55e; }
+  .legend { margin-top: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  .note { color: #888; margin-top: 16px; font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+    <svg class="overlay" id="overlay" viewBox="0 0 480 480"></svg>
+  </div>
+
+  <div class="panel">
+    <h1>Lolok Chees - arrow preview</h1>
+    <label class="row"><span>shaft half (w)</span><input type="range" id="w" min="0.03" max="0.12" step="0.005" value="0.075"><span class="v" id="w-v"></span></label>
+    <label class="row"><span>head half (hw)</span><input type="range" id="hw" min="0.10" max="0.28" step="0.01" value="0.19"><span class="v" id="hw-v"></span></label>
+    <label class="row"><span>head length</span><input type="range" id="hl" min="0.20" max="0.50" step="0.01" value="0.36"><span class="v" id="hl-v"></span></label>
+    <label class="row"><span>inset</span><input type="range" id="inset" min="0" max="0.20" step="0.01" value="0.12"><span class="v" id="inset-v"></span></label>
+    <label class="row"><span>outline width</span><input type="range" id="rim" min="0" max="0.06" step="0.005" value="0.035"><span class="v" id="rim-v"></span></label>
+    <label class="row"><span>opacity</span><input type="range" id="opacity" min="0.3" max="1" step="0.05" value="0.85"><span class="v" id="opacity-v"></span></label>
+    <div class="legend" id="legend"></div>
+    <div class="note">Panah: e2-e4 (lurus), g1-f3, b1-c3, d4-e6, h5-f4 (kuda, semua orientasi L).</div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const SQ = 60; // square size in px
+  const board = document.getElementById('board');
+  const overlay = document.getElementById('overlay');
+
+  const COLORS = [
+    { fill: '#22c55e', outline: '#14532d' },
+    { fill: '#3b82f6', outline: '#1e3a8a' },
+    { fill: '#f59e0b', outline: '#78350f' },
+    { fill: '#a855f7', outline: '#4c1d95' },
+    { fill: '#ec4899', outline: '#831843' }
+  ];
+
+  const GLYPH = { wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙', bk: '♚', bq: '♛', br: '♜', bb: '♝', bn: '♞', bp: '♟' };
+
+  // start position
+  const start = {};
+  const backW = ['wr', 'wn', 'wb', 'wq', 'wk', 'wb', 'wn', 'wr'];
+  const backB = ['br', 'bn', 'bb', 'bq', 'bk', 'bb', 'bn', 'br'];
+  for (let f = 1; f <= 8; f++) {
+    start[`${f}1`] = backW[f - 1];
+    start[`${f}2`] = 'wp';
+    start[`${f}7`] = 'bp';
+    start[`${f}8`] = backB[f - 1];
+  }
+
+  for (let rank = 1; rank <= 8; rank++) {
+    for (let file = 1; file <= 8; file++) {
+      const left = (file - 1) * SQ;
+      const top = (8 - rank) * SQ;
+      const sq = document.createElement('div');
+      sq.className = `square square-${file}${rank} ${(file + rank) % 2 ? 'light' : 'dark'}`;
+      sq.style.left = left + 'px';
+      sq.style.top = top + 'px';
+      board.appendChild(sq);
+      const pc = start[`${file}${rank}`];
+      if (pc) {
+        const el = document.createElement('div');
+        el.className = `piece ${pc[0]} ${pc}`;
+        el.style.left = left + 'px';
+        el.style.top = top + 'px';
+        el.textContent = GLYPH[pc];
+        board.appendChild(el);
+      }
+    }
+  }
+
+  const center = (sq) => ({
+    x: (sq.charCodeAt(0) - 96 - 0.5) * SQ,
+    y: (8 - Number(sq[1]) + 0.5) * SQ
+  });
+
+  const params = { w: 0.075, hw: 0.19, hl: 0.36, inset: 0.12, rim: 0.035, opacity: 0.85 };
+
+  // same geometry as content.js :: arrowPolygon
+  function arrowPolygon(from, to, uci, square) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 8) return null;
+
+    const df = Math.abs(uci.charCodeAt(0) - uci.charCodeAt(2));
+    const dr = Math.abs(Number(uci[1]) - Number(uci[3]));
+    const isKnight = (df === 1 && dr === 2) || (df === 2 && dr === 1);
+
+    const w = square * params.w;
+    const hw = square * params.hw;
+    const headLen = Math.min(square * params.hl, len * 0.45);
+    const inset = square * params.inset;
+
+    const unit = (x, y) => {
+      const l = Math.hypot(x, y) || 1;
+      return { x: x / l, y: y / l };
+    };
+    const perp = (d) => ({ x: -d.y, y: d.x });
+
+    const corner = isKnight
+      ? df === 2
+        ? { x: to.x, y: from.y }
+        : { x: from.x, y: to.y }
+      : null;
+    const d1 = isKnight ? unit(corner.x - from.x, corner.y - from.y) : unit(dx, dy);
+    const d2 = isKnight ? unit(to.x - corner.x, to.y - corner.y) : d1;
+    const p1 = perp(d1);
+    const p2 = perp(d2);
+
+    const s = { x: from.x + d1.x * inset, y: from.y + d1.y * inset };
+    const b = { x: to.x - d2.x * headLen, y: to.y - d2.y * headLen };
+
+    if (isKnight) {
+      return {
+        headDir: d2,
+        points: [
+          { x: s.x + p1.x * w, y: s.y + p1.y * w },
+          { x: corner.x + (p1.x + p2.x) * w, y: corner.y + (p1.y + p2.y) * w },
+          { x: b.x + p2.x * w, y: b.y + p2.y * w },
+          { x: b.x + p2.x * hw, y: b.y + p2.y * hw },
+          to,
+          { x: b.x - p2.x * hw, y: b.y - p2.y * hw },
+          { x: b.x - p2.x * w, y: b.y - p2.y * w },
+          { x: corner.x - (p1.x + p2.x) * w, y: corner.y - (p1.y + p2.y) * w },
+          { x: s.x - p1.x * w, y: s.y - p1.y * w }
+        ]
+      };
+    }
+    return {
+      headDir: d1,
+      points: [
+        { x: s.x + p1.x * w, y: s.y + p1.y * w },
+        { x: b.x + p1.x * w, y: b.y + p1.y * w },
+        { x: b.x + p1.x * hw, y: b.y + p1.y * hw },
+        to,
+        { x: b.x - p1.x * hw, y: b.y - p1.y * hw },
+        { x: b.x - p1.x * w, y: b.y - p1.y * w },
+        { x: s.x - p1.x * w, y: s.y - p1.y * w }
+      ]
+    };
+  }
+
+  function addArrow(svg, from, to, colors, square, uci, text) {
+    const shape = arrowPolygon(from, to, uci, square);
+    if (!shape) return;
+    const poly = document.createElementNS(NS, 'polygon');
+    poly.setAttribute(
+      'points',
+      shape.points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+    );
+    poly.setAttribute('fill', colors.fill);
+    poly.setAttribute('stroke', colors.outline);
+    poly.setAttribute('stroke-width', Math.max(1.5, square * params.rim).toFixed(1));
+    poly.setAttribute('stroke-linejoin', 'round');
+    poly.setAttribute('paint-order', 'stroke');
+    poly.setAttribute('opacity', params.opacity);
+    svg.appendChild(poly);
+
+    if (text) {
+      const size = Math.max(10, square * 0.22);
+      const px = -shape.headDir.y;
+      const py = shape.headDir.x;
+      const offset = square * params.hw + size;
+      const x = Math.min(Math.max(to.x + px * offset, size), 480 - size);
+      const y = Math.min(Math.max(to.y + py * offset, size), 480 - size);
+      const label = document.createElementNS(NS, 'text');
+      label.setAttribute('x', x.toFixed(1));
+      label.setAttribute('y', y.toFixed(1));
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('dominant-baseline', 'central');
+      label.setAttribute('font-size', size.toFixed(1));
+      label.setAttribute('font-weight', '700');
+      label.setAttribute('font-family', 'ui-monospace, Consolas, monospace');
+      label.setAttribute('fill', colors.fill);
+      label.setAttribute('stroke', 'rgba(0, 0, 0, 0.8)');
+      label.setAttribute('stroke-width', (size * 0.22).toFixed(1));
+      label.setAttribute('stroke-linejoin', 'round');
+      label.setAttribute('paint-order', 'stroke');
+      label.textContent = text;
+      svg.appendChild(label);
+    }
+  }
+
+  const arrows = [
+    { from: 'e2', to: 'e4', rank: 0, pct: 57 },
+    { from: 'g1', to: 'f3', rank: 1, pct: 55 },
+    { from: 'b1', to: 'c3', rank: 2, pct: 54 },
+    { from: 'd4', to: 'e6', rank: 3, pct: 52 },
+    { from: 'h5', to: 'f4', rank: 4, pct: 51 }
+  ];
+
+  const legend = document.getElementById('legend');
+  COLORS.forEach((c, i) => {
+    const span = document.createElement('span');
+    span.innerHTML = `<i class="swatch" style="background:${c.fill};border:1px solid ${c.outline}"></i> rank-${i} ${c.fill}`;
+    legend.appendChild(span);
+  });
+
+  function draw() {
+    overlay.replaceChildren();
+    for (const a of arrows) {
+      addArrow(overlay, center(a.from), center(a.to), COLORS[a.rank], SQ, a.from + a.to, `${a.pct}%`);
+    }
+  }
+
+  for (const [id, key] of [['w', 'w'], ['hw', 'hw'], ['hl', 'hl'], ['inset', 'inset'], ['rim', 'rim'], ['opacity', 'opacity']]) {
+    const input = document.getElementById(id);
+    const label = document.getElementById(`${id}-v`);
+    const sync = () => {
+      params[key] = Number(input.value);
+      label.textContent = input.value;
+      draw();
+    };
+    input.addEventListener('input', sync);
+    label.textContent = input.value;
+  }
+
+  draw();
+})();
+</script>
+</body>
+</html>

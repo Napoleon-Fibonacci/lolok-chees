@@ -1,0 +1,89 @@
+# Lolok Chees
+
+Chrome MV3 extension for chess.com: reads the current position, runs Stockfish
+(WASM) locally inside a Blob Worker and draws the suggested moves as arrows
+over the board, with win% labels and an evaluation bar.
+
+Click the toolbar icon to open the **Lolok Chees** panel (Hints on/off, eval
+bar, percentages, knight-L arrows, max hints). Toggle hints quickly with
+**Alt+H** — both stay in sync via `chrome.storage.local`.
+
+## Install
+
+1. **Get the engine** (already bundled in `engine/`)
+   - Single-threaded Stockfish WASM build from
+     https://github.com/nmrugg/stockfish.js - `stockfish.js` + `stockfish.wasm`
+     (see `engine/README.txt`).
+
+2. **Load the extension**
+   - Open `chrome://extensions`
+   - Enable *Developer mode*
+   - *Load unpacked* -> select this folder
+
+3. **Use it**
+   - Open chess.com and start a game or analysis board.
+   - The arrow appears within a second or two of each position change.
+   - Alt+H toggles the overlay.
+   - Click the toolbar icon for the **Lolok Chees** panel.
+
+## Release
+
+- Source lives in this folder (no build step — the engine is bundled).
+- To publish: bump `version` in `manifest.json`, add a `CHANGELOG.md` entry,
+  then zip the contents of this folder (not the folder itself) and upload the
+  zip to the Chrome Web Store / Edge Add-ons developer dashboard.
+- A release zip can be produced with:
+
+  ```powershell
+  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine -DestinationPath LolokChees-1.2.0.zip
+  ```
+
+## Architecture
+
+| File | Role |
+|---|---|
+| `content.js` | Reads FEN (`wc-chess-board` game API, DOM fallback), runs the engine, draws SVG arrows, reads/writes settings in `chrome.storage.local` |
+| `content.css` | Overlay styling (arrows, labels, eval bar — styled after chess.com's own `.evaluation-bar-bar`: `#262421` base, white fill, 4px radius, score label on the bigger half) |
+| `popup/popup.html|css|js` | "Lolok Chees" panel opened from the toolbar icon |
+| `icons/icon.svg` + `icon16/48/128.png` | White **L** logo (dark rounded tile, amber dot) |
+| `engine/stockfish.js` + `engine/stockfish.wasm` | Bundled Stockfish WASM (nmrugg build) |
+
+There is no background service worker and no offscreen document. The content
+script fetches the engine files as data, inlines the JS into a Blob, and creates
+the Worker from that blob URL - content scripts cannot create Workers from
+`chrome-extension://` URLs. The wasm binary is handed to the worker via a
+`WASM_BUFFER` message, and the worker's `fetch` / `instantiateStreaming` are
+intercepted to serve it. `engine/*` is listed in `web_accessible_resources` so
+the content script may fetch it.
+
+## Tuning
+
+- `content.js`: `SEARCH_DEPTH` (default 20), `SEARCH_MOVETIME` (default 500 ms),
+  `POLL_MS` (position poll interval), `SETTLE_MS` (how long a position must stay
+  unchanged before it is sent), `WATCHDOG_MS` (restart the worker if a search
+  hangs)
+
+The default profile is tuned for fast, stable hints: depth 20 capped at 500 ms,
+32 MB hash. That is plenty against 1000-2000 Elo opposition. Raise
+`SEARCH_MOVETIME` to 1000-1500 if you want sharper play in complex positions.
+
+## Disclaimer
+
+> **Use at your own risk.** Lolok Chees shows engine-suggested moves during
+> live games on chess.com. chess.com's Fair Play policy treats engine
+> assistance in rated/live games as cheating, and accounts can be banned.
+> Only use it where engine help is allowed: offline practice, games against a
+> computer, private analysis, or study. The author accepts no responsibility
+> for account bans or any other consequences of use.
+
+## Notes
+
+- The DOM fallback reconstructs the position from piece elements
+  (`square-<file><rank>`, e.g. `square-51` = e1); castling rights and en
+  passant are lost there (the game API path keeps them).
+- Only single-threaded WASM is used; multi-threaded Stockfish needs
+  SharedArrayBuffer and cross-origin isolation.
+- The extension only reads the board client-side. Chess.com's fair-play
+  detection is behavioral/server-side (timing patterns, engine-match
+  scoring), so it flags accounts based on play behavior, not on installed
+  extensions.

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Lolok Chees</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="head">
+      <div class="logo" aria-hidden="true">
+        <img src="../icons/icon.svg" alt="" width="40" height="40">
+      </div>
+      <div class="titles">
+        <div class="title">Lolok Chees</div>
+        <div class="subtitle">STOCKFISH HINT ARROWS · CHESS.COM</div>
+      </div>
+    </header>
+
+    <section class="status" id="statusCard">
+      <span class="dot" id="statusDot"></span>
+      <span class="status-text" id="statusText">Hints aktif — buka game di chess.com</span>
+    </section>
+
+    <section class="card master">
+      <div class="row">
+        <div class="row-text">
+          <div class="row-title">Hints</div>
+          <div class="row-desc">Panah saran move + persentase</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enabled" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <div class="row-text">
+          <div class="row-title">Eval bar</div>
+          <div class="row-desc">Bilah evaluasi di kiri papan</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="showEvalBar" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <div class="row-title">Persentase</div>
+          <div class="row-desc">Angka win% di tiap panah</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="showPercent" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <div class="row-title">Panah kuda bentuk L</div>
+          <div class="row-desc">Langkah kuda digambar L</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="knightL" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="range-row">
+        <div class="row-text">
+          <div class="row-title">Jumlah hint</div>
+          <div class="row-desc">Auto 1–5 sesuai keunggulan</div>
+        </div>
+        <span class="range-value" id="maxHintsVal">Auto</span>
+      </div>
+      <input type="range" id="maxHints" min="1" max="5" step="1" value="5" class="range">
+      <div class="range-marks">
+        <span>Auto</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span class="keys"><kbd>Alt</kbd>+<kbd>H</kbd> toggle cepat</span>
+      <button class="link" id="resetBtn" type="button">Reset</button>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

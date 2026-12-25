@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.2.0 — 2026-12-25
+
+- Extension renamed to **Lolok Chees**.
+- New toolbar popup (`popup/`) with switches: Hints, Eval bar, Percentages,
+  Knight-L arrows, and a max-hints slider (Auto 1–5). Settings persist in
+  `chrome.storage.local` and stay in sync with the `Alt+H` shortcut.
+- New white **L** logo (`icons/icon.svg` + 16/48/128 PNG).
+- Evaluation bar redesigned to mirror chess.com's own: 22px wide, 4px radius,
+  `#262421` base with a white fill from the bottom, score label on the bigger
+  half (dark on white, white on dark). Mounted on `<body>` (`position: fixed`)
+  in the gap to the left of the board, so it never covers the squares and
+  cannot be clipped by the board's `overflow: hidden`.
+- Eval bar score is always shown from white's point of view (positive = white
+  ahead), consistent with the bar direction.
+- Percentage labels no longer stack: colliding labels move to the other side of
+  the arrow head and walk outward to a free slot.
+- Mate scores with a negative sign render correctly (`−M4`).

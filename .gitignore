@@ -1,0 +1,4 @@
+*.zip
+store/_*
+dev/_*
+node_modules/

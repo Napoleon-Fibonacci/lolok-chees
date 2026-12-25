@@ -1,0 +1,89 @@
+.chess-hints-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  overflow: visible;
+}
+
+.chess-hints-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Status messages only (engine thinking, board not found, ...) - kept at the
+   bottom edge so the board stays readable. Hint percentages are drawn inside
+   the SVG next to each arrow instead. */
+.chess-hints-label {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  display: flex;
+  gap: 8px;
+  font: 600 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.chess-hints-label:empty {
+  display: none;
+}
+
+.chess-hints-label .status { color: #fff; opacity: 0.75; }
+
+/* Evaluation bar styled like chess.com's own (.evaluation-bar-bar):
+   bar with a 4px radius, dark base #262421, white fill from the bottom,
+   and the score label sitting on the bigger half (dark text on white,
+   white text on dark). Mounted on <body> with position:fixed and placed
+   in the gap to the LEFT of the board (see content.js: positionEvalBar)
+   so it never covers the board's squares. */
+.chess-hints-eval {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 100%;
+  display: none;
+  background: #262421;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  user-select: none;
+  box-sizing: border-box;
+  z-index: 2147483000;
+}
+
+.chess-hints-eval-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 50%;
+  background: #ffffff;
+  transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Score readout: pinned to the bigger half (where the winning side is). */
+.chess-hints-eval-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 800 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: -0.2px;
+  color: #262421;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 3;
+  transition: top 0.3s ease, bottom 0.3s ease, color 0.2s ease;
+  text-rendering: geometricPrecision;
+}
+.chess-hints-eval-text.on-white { color: #262421; }
+.chess-hints-eval-text.on-dark  { color: #ffffff; }
+.chess-hints-eval-text.pos-bottom { bottom: 6px; }
+.chess-hints-eval-text.pos-top { top: 6px; }
+.chess-hints-eval-text.rotated { transform: rotate(180deg); }
