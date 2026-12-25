@@ -1,8 +1,14 @@
 # Lolok Chees
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Chrome MV3 extension for chess.com: reads the current position, runs Stockfish
 (WASM) locally inside a Blob Worker and draws the suggested moves as arrows
 over the board, with win% labels and an evaluation bar.
+
+Licensed under the [MIT License](LICENSE) — free to use, modify and
+redistribute; the bundled Stockfish (`engine/`) keeps its own GPLv3 license
+(see `engine/README.txt`).
 
 Click the toolbar icon to open the **Lolok Chees** panel (Hints on/off, eval
 bar, percentages, knight-L arrows, max hints). Toggle hints quickly with
@@ -35,7 +41,7 @@ bar, percentages, knight-L arrows, max hints). Toggle hints quickly with
 - A release zip can be produced with:
 
   ```powershell
-  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine -DestinationPath LolokChees-1.2.0.zip
+  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.2.0.zip
   ```
 
 ## Store media

@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "Lolok Chees",
   "version": "1.2.0",
+  "author": "Napoleon-Fibonacci",
   "description": "Stockfish hint arrows, eval bar, dan win% move terbaik di chess.com.",
   "minimum_chrome_version": "109",
   "permissions": ["storage"],
