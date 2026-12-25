@@ -38,6 +38,13 @@ bar, percentages, knight-L arrows, max hints). Toggle hints quickly with
   Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine -DestinationPath LolokChees-1.2.0.zip
   ```
 
+## Store media
+
+- `store/screenshot-1-arrows.png` — board with hint arrows, win% labels and the eval bar (640×640 crop, 1280×800 also fine for CWS).
+- `store/screenshot-2-popup.png` — the Lolok Chees toolbar panel.
+- `store/screenshot-3-popup-off.png` — panel with Hints switched off.
+- Listing text: *"Stockfish hint arrows, eval bar, and win% move suggestions for chess.com. Bundled engine, works offline, no remote code."*
+
 ## Architecture
 
 | File | Role |
