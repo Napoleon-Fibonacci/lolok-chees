@@ -45,7 +45,7 @@ hints quickly with **Alt+H** — both stay in sync via `chrome.storage.local`.
 - A release zip can be produced with:
 
   ```powershell
-  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.4.0.zip
+  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.4.1.zip
   ```
 
 ## Store media

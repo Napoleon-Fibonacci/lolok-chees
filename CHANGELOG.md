@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.1 — 2026-12-27
+
+- **Eval bar now follows the board orientation.** When playing as Black
+  (chess.com's `flipped` board), the white fill is attached to the top of the
+  bar instead of the bottom, and the score label moves to the bigger side —
+  same layout as chess.com's own bar (bottom = the player's side).
+  `isFlipped()` now also falls back to the coordinate labels (`1`/`8`/`a`/`h`
+  position) and the white-king square position when the `flipped` class is
+  missing.
+- **Long eval scores no longer spill out of the bar.** Scores wider than 5
+  characters (e.g. `−11.95`, `+41.30`) switch to a smaller 8px font so the
+  number fits inside the 22px bar.
+- Eval label side is correct on flipped boards (white ahead -> label on the
+  top white half, black ahead -> label on the bottom dark half).
+
 ## 1.4.0 — 2026-12-27
 
 - **New `Human` hint level** — the popup now has four buttons

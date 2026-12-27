@@ -517,9 +517,13 @@
   }
 
   // Vertical evaluation bar in the column to the left of the board, styled
-  // like chess.com's own: white fill from the bottom, dark base #262421,
-  // score label on the bigger half. The number is from white's perspective
-  // (positive = white ahead), matching the bar direction.
+  // like chess.com's own: dark base #262421, one fill segment per side, and
+  // the score label on the bigger half. The bar follows the board
+  // orientation: with white at the bottom the white fill grows from the
+  // bottom; with a flipped board (player is black) the white fill grows from
+  // the top, so the side at the bottom of the bar always matches the side at
+  // the bottom of the board. The number is from white's perspective
+  // (positive = white ahead).
   function updateEvalBar(ov) {
     const lines = lastLines;
     const fen = lastFen;
@@ -537,31 +541,36 @@
 
     const pct = whiteWinPercent(fen, lines);
     ov.evalFill.style.height = pct + '%';
+    const flipped = isFlipped(ov.board);
+    ov.evalBar.classList.toggle('flipped', flipped);
+    // Which side is bigger and where its fill sits on the bar.
+    const whiteBigger = pct >= 50;
 
     const line = lines[0];
     const sideToMove = (fen || '').split(' ')[1] === 'b' ? 'b' : 'w';
     const sign = sideToMove === 'b' ? -1 : 1; // flip to white's point of view
     let label;
-    let whiteBetter;
     if (line.type === 'mate') {
       const n = Math.abs(line.value);
-      whiteBetter = line.value * sign > 0;
-      label = (whiteBetter ? '+' : '-') + 'M' + n;
+      label = (line.value * sign > 0 ? '+' : '-') + 'M' + n;
     } else {
       const cp = (line.value * sign) / 100;
-      whiteBetter = cp >= 0;
       label = (cp >= 0 ? '+' : '') + cp.toFixed(2);
     }
     ov.evalText.textContent = label.replace('-', '\u2212');
+    // A long score (e.g. "−11.95") is wider than the 22px bar at 10px, so
+    // switch to a smaller font (.long) instead of letting it run off the bar.
+    ov.evalText.classList.toggle('long', ov.evalText.textContent.length > 5);
 
-    // Label sits on the bigger half: white's side is the bottom -> dark text
-    // on the white fill; black's side is the top -> white text on the dark
-    // base. Same logic as chess.com's evaluation-bar-scoreAbbreviated.
-    const whiteBigger = pct >= 50;
-    ov.evalText.classList.toggle('on-white', whiteBigger);
-    ov.evalText.classList.toggle('on-dark', !whiteBigger);
-    ov.evalText.classList.toggle('pos-bottom', whiteBigger);
-    ov.evalText.classList.toggle('pos-top', !whiteBigger);
+    // Label sits on the bigger half. With white at the bottom the bigger
+    // half is white's side (bottom) when white is ahead; with a flipped board
+    // white is at the top, so the label goes to the top when white is ahead.
+    const labelAtBottom = whiteBigger !== flipped;
+    const labelOnWhite = whiteBigger;
+    ov.evalText.classList.toggle('on-white', labelOnWhite);
+    ov.evalText.classList.toggle('on-dark', !labelOnWhite);
+    ov.evalText.classList.toggle('pos-bottom', labelAtBottom);
+    ov.evalText.classList.toggle('pos-top', !labelAtBottom);
   }
 
   // Which side sits at the bottom of the board? Chess.com marks a flipped
@@ -569,14 +578,46 @@
   // when white is at the bottom (the board is shown from white's point of
   // view). When unsure, assume white is at the bottom.
   function isFlipped(board) {
+    // 1) Chess.com's own flip marker. `flipped` is the board-reversed state;
+    //    its sibling `flipped-black`/`flipped-*` markers also mean black-view.
     if (board.classList.contains('flipped')) return true;
+    for (const c of board.classList) {
+      if (c === 'flipped' || c.startsWith('flipped-')) return true;
+    }
+    // 2) Rank/file coordinate labels: at white's view the '1' rank label is at
+    //    the bottom and the 'h' file label on the right; flipped it is at the
+    //    top and 'a' on the left.
     const coords = board.querySelectorAll('.coordinate, .coords, [class*="coordinate"]');
     const boardRect = board.getBoundingClientRect();
+    const midX = boardRect.left + boardRect.width / 2;
+    const midY = boardRect.top + boardRect.height / 2;
     for (const c of coords) {
-      if (c.textContent.trim() !== '1') continue;
+      const t = c.textContent.trim();
       const r = c.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) continue;
-      return r.bottom < boardRect.top + boardRect.height * 0.75;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      if (t === '1') return cy < midY; // '1' at the top -> flipped
+      if (t === '8') return cy > midY; // '8' at the bottom -> flipped
+      if (t === 'a') return cx < midX; // 'a' on the left -> flipped
+      if (t === 'h') return cx > midX; // 'h' on the right -> flipped
+    }
+    // 3) A piece sitting on square-* elements: if the white king's square
+    //    (e1 = square-51) is in the top half, the board is flipped. Uses the
+    //    board's own element layout, which is authoritative in both views.
+    const rect = board.getBoundingClientRect();
+    const cellH = rect.height / 8;
+    if (cellH > 0) {
+      const wk = board.querySelector('.square-51');
+      if (wk) {
+        const r = wk.getBoundingClientRect();
+        if (r.height > 0) {
+          const rowFromTop = Math.floor((r.top - rect.top) / cellH);
+          // e1 is rank 1: bottom row (row 7) in white view, top row (row 0) flipped
+          if (rowFromTop <= 1) return true;
+          if (rowFromTop >= 6) return false;
+        }
+      }
     }
     return false;
   }
