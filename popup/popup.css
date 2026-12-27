@@ -101,6 +101,28 @@ body {
   padding: 0 0 10px;
 }
 
+/* level segmented control */
+.seg-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 0 6px; }
+.seg {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  background: #1a1815; border: 1px solid var(--card-edge);
+  border-radius: 10px; padding: 4px; margin-bottom: 12px;
+}
+.seg-btn {
+  appearance: none; border: none; cursor: pointer;
+  background: transparent; color: var(--muted);
+  font: 650 12px/1 ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+  padding: 8px 0; border-radius: 7px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.seg-btn:hover { color: var(--text); }
+.seg-btn.active {
+  background: var(--accent); color: #1a1815;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.28);
+}
+.seg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.seg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
 /* footer */
 .foot { display: flex; align-items: center; justify-content: space-between; padding-top: 4px; font-size: 10px; color: var(--muted); }
 kbd {

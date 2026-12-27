@@ -2,3 +2,5 @@
 store/_*
 dev/_*
 node_modules/
+_test-*.mjs
+_*.png

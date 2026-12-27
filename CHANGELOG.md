@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 — 2026-12-27
+
+- **Hint level: Low / Mid / High** — new segmented selector in the popup panel.
+  The level controls Stockfish search depth and time:
+  - Low: depth 12, 400 ms
+  - Mid: depth 18, 800 ms (default)
+  - High: depth 24, 1500 ms
+  Changing the level immediately re-analyses the current position.
+- **License changed** from MIT to a custom **Source-Available (No Commercial
+  Sale)** license: free to use/modify/share, but **not allowed to be sold or
+  monetized** (selling it infringes copyright and UU RI No. 28 Tahun 2014
+  tentang Hak Cipta). Bundled Stockfish keeps its GPLv3 license.
+
 ## 1.2.0 — 2026-12-25
 
 - Extension renamed to **Lolok Chees**.

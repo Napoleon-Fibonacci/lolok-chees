@@ -1,18 +1,19 @@
 # Lolok Chees
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: No Commercial Sale](https://img.shields.io/badge/License-No%20Commercial%20Sale-orange.svg)](LICENSE)
 
 Chrome MV3 extension for chess.com: reads the current position, runs Stockfish
 (WASM) locally inside a Blob Worker and draws the suggested moves as arrows
 over the board, with win% labels and an evaluation bar.
 
-Licensed under the [MIT License](LICENSE) — free to use, modify and
-redistribute; the bundled Stockfish (`engine/`) keeps its own GPLv3 license
-(see `engine/README.txt`).
+Licensed under a custom **Source-Available (No Commercial Sale)** license: free
+to use, modify and share — **not allowed to be sold or monetized** (selling it
+infringes copyright and Indonesian copyright law, UU No. 28/2014). The bundled
+Stockfish (`engine/`) keeps its own GPLv3 license (see `engine/README.txt`).
 
-Click the toolbar icon to open the **Lolok Chees** panel (Hints on/off, eval
-bar, percentages, knight-L arrows, max hints). Toggle hints quickly with
-**Alt+H** — both stay in sync via `chrome.storage.local`.
+Click the toolbar icon to open the **Lolok Chees** panel (Hints on/off, hint
+level Low/Mid/High, eval bar, percentages, knight-L arrows, max hints). Toggle
+hints quickly with **Alt+H** — both stay in sync via `chrome.storage.local`.
 
 ## Install
 
@@ -41,7 +42,7 @@ bar, percentages, knight-L arrows, max hints). Toggle hints quickly with
 - A release zip can be produced with:
 
   ```powershell
-  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.2.0.zip
+  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.3.0.zip
   ```
 
 ## Store media
@@ -69,16 +70,25 @@ the Worker from that blob URL - content scripts cannot create Workers from
 intercepted to serve it. `engine/*` is listed in `web_accessible_resources` so
 the content script may fetch it.
 
+## Hint levels
+
+Pick a level in the **Lolok Chees** panel (Low / Mid / High). The level maps to
+Stockfish depth and time, and switching it re-analyses the current position:
+
+| Level | Depth | Movetime | Watchdog |
+|---|---|---|---|
+| Low | 12 | 400 ms | 6 s |
+| Mid (default) | 18 | 800 ms | 9 s |
+| High | 24 | 1500 ms | 14 s |
+
+Low is fast and light on the CPU; High searches deeper and gives sharper
+suggestions but takes longer.
+
 ## Tuning
 
-- `content.js`: `SEARCH_DEPTH` (default 20), `SEARCH_MOVETIME` (default 500 ms),
-  `POLL_MS` (position poll interval), `SETTLE_MS` (how long a position must stay
-  unchanged before it is sent), `WATCHDOG_MS` (restart the worker if a search
-  hangs)
-
-The default profile is tuned for fast, stable hints: depth 20 capped at 500 ms,
-32 MB hash. That is plenty against 1000-2000 Elo opposition. Raise
-`SEARCH_MOVETIME` to 1000-1500 if you want sharper play in complex positions.
+- `content.js`: `LEVELS` (depth/movetime/watchdog per level), `POLL_MS`
+  (position poll interval), `SETTLE_MS` (how long a position must stay
+  unchanged before it is sent). 32 MB hash.
 
 ## Disclaimer
 

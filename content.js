@@ -7,12 +7,22 @@
 
   const POLL_MS = 250;
   const SETTLE_MS = 300;
-  const SEARCH_DEPTH = 20;
-  const SEARCH_MOVETIME = 800;
   const MULTIPV = 5;
-  const WATCHDOG_MS = 9000;
   const UCI_RETRY_MS = 500;
   const UCI_RETRIES = 20;
+
+  // Hint levels (level 1 low / 2 mid / 3 high). Deeper search = stronger and
+  // sharper suggestions; low is fast and light, high is slower but deeper.
+  const LEVELS = {
+    1: { depth: 12, movetime: 400, watchdog: 6000, label: 'Low' },
+    2: { depth: 18, movetime: 800, watchdog: 9000, label: 'Mid' },
+    3: { depth: 24, movetime: 1500, watchdog: 14000, label: 'High' }
+  };
+  const clampLevel = (v) => {
+    const n = Number(v);
+    return n === 1 || n === 2 || n === 3 ? n : 2;
+  };
+  const levelConfig = () => LEVELS[clampLevel(settings.level)];
   // One color per hint rank, best first. `outline` is the darker rim.
   const COLORS = [
     { fill: '#22c55e', outline: '#14532d' },
@@ -33,7 +43,8 @@
     showEvalBar: true,
     showPercent: true,
     knightL: true,
-    maxHints: 5 // 5 = auto (1-5 sesuai keunggulan)
+    maxHints: 5, // 5 = auto (1-5 sesuai keunggulan)
+    level: 2 // 1 = Low, 2 = Mid, 3 = High (lihat LEVELS)
   };
   const settings = { ...DEFAULTS };
   let enabled = true;
@@ -278,15 +289,16 @@
     analyzeFen = fen;
     currentLines.clear();
 
+    const cfg = levelConfig();
     clearTimeout(watchdog);
     watchdog = setTimeout(() => {
       if (!analyzing) return;
       console.warn('[hints] engine stuck, restarting worker');
       restartEngine();
-    }, WATCHDOG_MS);
+    }, cfg.watchdog);
 
     worker.postMessage(`position fen ${fen}`);
-    worker.postMessage(`go depth ${SEARCH_DEPTH} movetime ${SEARCH_MOVETIME}`);
+    worker.postMessage(`go depth ${cfg.depth} movetime ${cfg.movetime}`);
   }
 
   // Stockfish score -> chance the side to move wins (lichess-style logistic).
@@ -735,7 +747,9 @@
   const hasStorage = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 
   function applySettings(next) {
+    const prevLevel = clampLevel(settings.level);
     Object.assign(settings, DEFAULTS, next);
+    settings.level = clampLevel(settings.level);
     const on = !!settings.enabled;
     if (on !== enabled) {
       enabled = on;
@@ -746,6 +760,23 @@
         lastLines = [];
         drawArrows();
       }
+    } else if (settings.level !== prevLevel) {
+      // Level changed (Low/Mid/High): re-run the engine on the same position
+      // with the new depth/movetime so the hints actually change.
+      if (enabled) {
+        if (analyzing && worker) {
+          // Cut the old search short; the poll loop will re-send the position
+          // with the new level once the engine acknowledges the stop.
+          try {
+            worker.postMessage('stop');
+          } catch {
+            /* worker already gone */
+          }
+        }
+        lastFen = null;
+        pendingFen = null;
+      }
+      drawArrows();
     } else {
       // Only visual options changed: redraw from the lines already computed.
       drawArrows();

@@ -1,21 +1,42 @@
-MIT License
+Lolok Chees — Custom Source-Available License (No Commercial Sale)
 
-Copyright (c) 2026 Napoleon-Fibonacci
+Copyright (c) 2026 Napoleon-Fibonacci. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. GRANT OF USE
+   You are free to use, copy, modify, and distribute this software — in
+   source or compiled/extension form — including modifying the hint levels
+   (low / mid / high) — PROVIDED THAT:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. NO COMMERCIAL SALE
+   You may NOT sell, rent, license, sublicense, resell, or otherwise
+   monetize this software or any modified version of it, in whole or in part,
+   nor distribute it as part of any paid product, paid subscription, or
+   any service from which you receive payment or other commercial
+   consideration. Selling this software or a derivative of it without
+   written permission from the copyright holder is a violation of this
+   license and may constitute copyright infringement and breach of
+   applicable law, including Indonesian Law No. 28 of 2014 on Copyright
+   (UU RI No. 28 Tahun 2014 tentang Hak Cipta).
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. ATTRIBUTION
+   You must keep this license and the copyright notice in all copies or
+   substantial portions of the software. Modified versions must clearly
+   state that they are modified.
+
+4. BUNDLED ENGINE
+   The Stockfish engine in `engine/` is a separate work distributed under
+   GPLv3 (see `engine/README.txt`). Nothing in this license changes the
+   terms of the GPLv3 for those files.
+
+5. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+   THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+   OTHER DEALINGS IN THE SOFTWARE.
+
+6. PERMISSION
+   For commercial use or resale, contact the copyright holder for written
+   permission: Napoleon-Fibonacci (via GitHub issues of this repository).
