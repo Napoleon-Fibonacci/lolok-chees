@@ -1,15 +1,18 @@
 # Lolok Chees
 
-[![License: No Commercial Sale](https://img.shields.io/badge/License-No%20Commercial%20Sale-orange.svg)](LICENSE)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-orange.svg)](LICENSE)
 
 Chrome MV3 extension for chess.com: reads the current position, runs Stockfish
 (WASM) locally inside a Blob Worker and draws the suggested moves as arrows
 over the board, with win% labels and an evaluation bar.
 
-Licensed under a custom **Source-Available (No Commercial Sale)** license: free
-to use, modify and share — **not allowed to be sold or monetized** (selling it
-infringes copyright and Indonesian copyright law, UU No. 28/2014). The bundled
-Stockfish (`engine/`) keeps its own GPLv3 license (see `engine/README.txt`).
+Licensed under the official **[PolyForm Noncommercial License 1.0.0](LICENSE)**
+(`PolyForm-Noncommercial-1.0.0`): free to use, modify and share for any
+**noncommercial** purpose — **not allowed to be sold, monetized, or used in a
+paid product or service**. Selling it or a modified copy without written
+permission from the copyright holder infringes copyright (including
+Indonesian Law No. 28 of 2014 on Copyright). The bundled Stockfish (`engine/`)
+keeps its own GPLv3 license (see `engine/README.txt`).
 
 Click the toolbar icon to open the **Lolok Chees** panel (Hints on/off, hint
 level Low/Mid/High, eval bar, percentages, knight-L arrows, max hints). Toggle
@@ -42,7 +45,7 @@ hints quickly with **Alt+H** — both stay in sync via `chrome.storage.local`.
 - A release zip can be produced with:
 
   ```powershell
-  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.3.0.zip
+  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.3.1.zip
   ```
 
 ## Store media

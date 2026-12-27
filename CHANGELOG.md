@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1 — 2026-12-27
+
+- **License switched to the official PolyForm Noncommercial License 1.0.0**
+  (`PolyForm-Noncommercial-1.0.0`, https://polyformproject.org/licenses/noncommercial/1.0.0):
+  free for noncommercial use/modification/sharing, **commercial sale or
+  monetization not allowed**. Replaces the custom no-commercial-sale license
+  from 1.3.0 (same intent, standard text). Bundled Stockfish keeps GPLv3.
+
 ## 1.3.0 — 2026-12-27
 
 - **Hint level: Low / Mid / High** — new segmented selector in the popup panel.
