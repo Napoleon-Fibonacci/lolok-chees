@@ -15,7 +15,7 @@ Indonesian Law No. 28 of 2014 on Copyright). The bundled Stockfish (`engine/`)
 keeps its own GPLv3 license (see `engine/README.txt`).
 
 Click the toolbar icon to open the **Lolok Chees** panel (Hints on/off, hint
-level Low/Mid/High, eval bar, percentages, knight-L arrows, max hints). Toggle
+level Human/Low/Mid/High, eval bar, percentages, knight-L arrows, max hints). Toggle
 hints quickly with **Alt+H** — both stay in sync via `chrome.storage.local`.
 
 ## Install
@@ -45,7 +45,7 @@ hints quickly with **Alt+H** — both stay in sync via `chrome.storage.local`.
 - A release zip can be produced with:
 
   ```powershell
-  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.3.1.zip
+  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.4.0.zip
   ```
 
 ## Store media
@@ -75,17 +75,22 @@ the content script may fetch it.
 
 ## Hint levels
 
-Pick a level in the **Lolok Chees** panel (Low / Mid / High). The level maps to
-Stockfish depth and time, and switching it re-analyses the current position:
+Pick a level in the **Lolok Chees** panel (Human / Low / Mid / High). The level
+maps to Stockfish depth and time, and switching it re-analyses the current
+position:
 
-| Level | Depth | Movetime | Watchdog |
-|---|---|---|---|
-| Low | 12 | 400 ms | 6 s |
-| Mid (default) | 18 | 800 ms | 9 s |
-| High | 24 | 1500 ms | 14 s |
+| Level | Depth | Movetime | Watchdog | Notes |
+|---|---|---|---|---|
+| Human | 16 | 700 ms | 9 s | ±80% accuracy — ~30% of positions put the 2nd/3rd best move on top (FEN-seeded, never a blunder) |
+| Low | 12 | 400 ms | 6 s | fast and light on the CPU |
+| Mid (default) | 18 | 800 ms | 9 s | |
+| High | 24 | 1500 ms | 14 s | deeper, sharper suggestions, slower |
 
-Low is fast and light on the CPU; High searches deeper and gives sharper
-suggestions but takes longer.
+**Human** is meant for play that should not look engine-perfect: instead of
+always showing Stockfish's #1 move, some positions show the #2 (or #3) move,
+chosen deterministically from the FEN. Slips are only allowed when the
+alternative is within ~1.0 pawn of the best (0.35 pawn when already winning),
+and mate/decided positions always keep the best move.
 
 ## Tuning
 

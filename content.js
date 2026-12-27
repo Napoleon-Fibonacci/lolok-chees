@@ -11,18 +11,53 @@
   const UCI_RETRY_MS = 500;
   const UCI_RETRIES = 20;
 
-  // Hint levels (level 1 low / 2 mid / 3 high). Deeper search = stronger and
-  // sharper suggestions; low is fast and light, high is slower but deeper.
+  // Hint levels. 1/2/3 = Low/Mid/High (pure Stockfish, top move first).
+  // 0 = Human: still MultiPV Stockfish, but the top hint is sometimes a
+  // 2nd/3rd best move so the play looks like a ~80% accuracy human instead
+  // of a 95%+ engine. `human: true` enables that pick; `humanSlip` = share
+  // of positions where the #1 move is pushed down one slot (seeded by FEN,
+  // longest-prefix/stacked style: 30% -> 2nd, 9% -> 3rd, ...).
   const LEVELS = {
+    0: { depth: 16, movetime: 700, watchdog: 9000, label: 'Human', human: true, humanSlip: 0.3 },
     1: { depth: 12, movetime: 400, watchdog: 6000, label: 'Low' },
     2: { depth: 18, movetime: 800, watchdog: 9000, label: 'Mid' },
     3: { depth: 24, movetime: 1500, watchdog: 14000, label: 'High' }
   };
+  const LEVEL_IDS = [0, 1, 2, 3];
   const clampLevel = (v) => {
     const n = Number(v);
-    return n === 1 || n === 2 || n === 3 ? n : 2;
+    return LEVEL_IDS.includes(n) ? n : 2;
   };
   const levelConfig = () => LEVELS[clampLevel(settings.level)];
+
+  // Deterministic 32-bit hash of a string (FNV-1a + avalanche mix) so the
+  // "human slip" for a position is the same every time it is re-analysed,
+  // while consecutive FENs still land on unrelated values.
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x85ebca6b);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+    return h >>> 0;
+  }
+  const parseScore = (line) => (line && line.value != null ? Number(line.value) : 0);
+  // A slip is only allowed when the alternative is not a blunder: the gap
+  // between the #1 move and the alternative must be at most ~1.0 pawn (or
+  // 0.35 pawn when the position is already clearly better for the side to
+  // move, so a winning game is not thrown away on purpose). Mate scores
+  // never slip.
+  const slipAllowed = (best, alt) => {
+    if (!best || best.type === 'mate' || !alt || alt.type === 'mate') return false;
+    const gap = Math.abs(parseScore(best) - parseScore(alt));
+    const winning = Math.abs(parseScore(best)) >= 150;
+    return gap <= (winning ? 35 : 100);
+  };
   // One color per hint rank, best first. `outline` is the darker rim.
   const COLORS = [
     { fill: '#22c55e', outline: '#14532d' },
@@ -44,7 +79,7 @@
     showPercent: true,
     knightL: true,
     maxHints: 5, // 5 = auto (1-5 sesuai keunggulan)
-    level: 2 // 1 = Low, 2 = Mid, 3 = High (lihat LEVELS)
+    level: 2 // 0 = Human, 1 = Low, 2 = Mid, 3 = High (lihat LEVELS)
   };
   const settings = { ...DEFAULTS };
   let enabled = true;
@@ -61,6 +96,8 @@
   let analyzeFen = null;
   let currentLines = new Map(); // multipv index -> line
   let watchdog = null;
+  let retryTimer = null;
+  let retriedFen = null;
 
   const findBoard = () =>
     document.querySelector('wc-chess-board') || document.querySelector('#board');
@@ -226,6 +263,9 @@
   function restartEngine() {
     clearTimeout(watchdog);
     watchdog = null;
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    retriedFen = null;
     analyzing = false;
     engineReady = false;
     if (worker) {
@@ -258,22 +298,32 @@
       const score = line.match(/ score (cp|mate) (-?\d+)/);
       const pv = line.match(/ pv (\S+)/);
       if (!mp || !score || !pv) return;
-      currentLines.set(Number(mp[1]), {
-        type: score[1],
-        value: Number(score[2]),
-        uci: pv[1]
-      });
+      const idx = Number(mp[1]);
+      const next = { type: score[1], value: Number(score[2]), uci: pv[1] };
+      const prev = currentLines.get(idx);
+      // Keep the highest-depth line per slot: MultiPV can emit a shallow
+      // line for a slot after a deeper one during iteration.
+      if (!prev || (next.depth || 0) >= (prev.depth || 0)) {
+        currentLines.set(idx, { ...next, depth: Number((line.match(/ depth (\d+)/) || [])[1]) || 0 });
+      }
       return;
     }
 
     if (line.startsWith('bestmove')) {
       clearTimeout(watchdog);
       watchdog = null;
+      clearTimeout(retryTimer);
+      retryTimer = null;
       analyzing = false;
+      // Too few MultiPV lines (search ended early, or we stopped it to
+      // retry): re-run the same position once, deeper.
+      if (analyzeFen && currentLines.size < 2 && !retriedFen) {
+        retriedFen = analyzeFen;
+        requestAnalysis(analyzeFen, true);
+        return;
+      }
       if (analyzeFen === lastFen) {
-        lastLines = [...currentLines.entries()]
-          .sort((a, b) => a[0] - b[0])
-          .map(([, l]) => l);
+        lastLines = pickHintLines(analyzeFen);
         setStatus(lastLines.length ? '' : 'hints: tidak ada move');
         drawArrows();
       }
@@ -282,7 +332,42 @@
     }
   }
 
-  function requestAnalysis(fen) {
+  // Turn the raw MultiPV lines into the hint list.
+  // - normal levels: sorted by engine rank (best move first).
+  // - Human level: with a FEN-seeded chance, swap the 2nd (or 3rd) best move
+  //   to the front, so the top arrow is a plausible human inaccuracy instead
+  //   of always Stockfish's #1. Only done when the position is not decided
+  //   and the alternative is close in eval (see slipAllowed).
+  function pickHintLines(fen) {
+    const lines = [...currentLines.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([, l]) => l);
+    const cfg = levelConfig();
+    if (!cfg.human || lines.length < 2) return lines;
+    // The FEN's move-clock fields are not part of the seed: chess.com may
+    // hand us the same position with different halfmove/fullmove counters.
+    const seed = fen.split(' ').slice(0, 4).join(' ');
+    // Stacked slip: one deterministic roll per position. < humanSlip -> the
+    // #1 move is pushed down one slot; a second roll < humanSlip pushes it
+    // down another slot (so 30% -> 2nd, 9% -> 3rd, 2.7% -> 4th, ...).
+    // Use the FEN seed for both the yes/no decision and which alternative
+    // (2nd, or 3rd when the roll is deep) so nearby positions don't all
+    // take the same branch.
+    const roll = hashString(seed + ':slip') / 4294967296;
+    if (roll >= cfg.humanSlip) return lines;
+    const altRoll = hashString(seed + ':alt') / 4294967296;
+    const depth = altRoll < 0.25 ? 2 : 1;
+    let altIdx = Math.min(depth, lines.length - 1);
+    // Never slip into a clearly worse move: walk back towards the best move
+    // until the gap is human-sized.
+    while (altIdx > 1 && !slipAllowed(lines[0], lines[altIdx])) altIdx -= 1;
+    const alt = lines[altIdx];
+    if (!slipAllowed(lines[0], alt)) return lines;
+    const rest = lines.filter((l, i) => i !== altIdx);
+    return [alt, ...rest];
+  }
+
+  function requestAnalysis(fen, retry) {
     if (!worker || !engineReady) return;
     if (analyzing) return; // bestmove handler will pick up the newest FEN
     analyzing = true;
@@ -297,8 +382,27 @@
       restartEngine();
     }, cfg.watchdog);
 
+    // Determinism: a fresh search per position, so MultiPV ties are broken
+    // the same way every time the same FEN is analysed (level switch, re-poll).
+    worker.postMessage('ucinewgame');
+    worker.postMessage('isready');
     worker.postMessage(`position fen ${fen}`);
-    worker.postMessage(`go depth ${cfg.depth} movetime ${cfg.movetime}`);
+    worker.postMessage(`go depth ${retry ? cfg.depth + 4 : cfg.depth} movetime ${retry ? cfg.movetime + 400 : cfg.movetime}`);
+    // A search can end before all MultiPV slots reported a PV, which would
+    // leave the Human level with nothing to pick from. If that happens, run
+    // the same position once more a little deeper.
+    if (!retry) {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => {
+        if (analyzing && analyzeFen === fen && currentLines.size < 2 && worker && engineReady) {
+          try {
+            worker.postMessage('stop');
+          } catch {
+            /* ignore */
+          }
+        }
+      }, cfg.movetime + 120);
+    }
   }
 
   // Stockfish score -> chance the side to move wins (lichess-style logistic).
@@ -764,6 +868,9 @@
       // Level changed (Low/Mid/High): re-run the engine on the same position
       // with the new depth/movetime so the hints actually change.
       if (enabled) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+        retriedFen = null;
         if (analyzing && worker) {
           // Cut the old search short; the poll loop will re-send the position
           // with the new level once the engine acknowledges the stop.

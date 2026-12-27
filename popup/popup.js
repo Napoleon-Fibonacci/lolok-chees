@@ -7,12 +7,13 @@
     showPercent: true,
     knightL: true,
     maxHints: 5, // 5 = auto (1-5 sesuai keunggulan)
-    level: 2 // 1 = Low, 2 = Mid, 3 = High
+    level: 2 // 0 = Human, 1 = Low, 2 = Mid, 3 = High
   };
-  const LEVEL_LABELS = { 1: 'Low', 2: 'Mid', 3: 'High' };
+  const LEVEL_LABELS = { 0: 'Human', 1: 'Low', 2: 'Mid', 3: 'High' };
+  const LEVEL_IDS = [0, 1, 2, 3];
   const clampLevel = (v) => {
     const n = Number(v);
-    return n === 1 || n === 2 || n === 3 ? n : 2;
+    return LEVEL_IDS.includes(n) ? n : 2;
   };
 
   const ids = ['enabled', 'showEvalBar', 'showPercent', 'knightL', 'maxHints'];

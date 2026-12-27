@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 — 2026-12-27
+
+- **New `Human` hint level** — the popup now has four buttons
+  (`Human | Low | Mid | High`). Human runs MultiPV Stockfish but, on roughly
+  30% of positions, pushes the #1 engine move down one slot so the top arrow
+  is the 2nd (or 3rd) best move — an accuracy of roughly **±80%**, not the
+  90s, so the hints do not look engine-perfect. Slips are FEN-seeded (the same
+  position always gets the same hint), never blunder: only moves within ~1.0
+  pawn of the best are used (0.35 pawn when already clearly winning), and
+  mate/decided positions always keep the best move. Default level stays Mid.
+- MultiPV lines keep the highest-depth entry per slot; a search that ends
+  before all slots report is retried once a little deeper.
+- Each position is searched after `ucinewgame`, so the same FEN gives the
+  same hint list on level switches.
+
 ## 1.3.1 — 2026-12-27
 
 - **License switched to the official PolyForm Noncommercial License 1.0.0**

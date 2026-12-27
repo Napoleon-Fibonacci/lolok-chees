@@ -108,6 +108,8 @@ body {
   background: #1a1815; border: 1px solid var(--card-edge);
   border-radius: 10px; padding: 4px; margin-bottom: 12px;
 }
+.seg.seg4 { grid-template-columns: repeat(4, 1fr); }
+.seg.seg4 .seg-btn { font-size: 11px; padding: 8px 0; }
 .seg-btn {
   appearance: none; border: none; cursor: pointer;
   background: transparent; color: var(--muted);
