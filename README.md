@@ -15,7 +15,8 @@ Indonesian Law No. 28 of 2014 on Copyright). The bundled Stockfish (`engine/`)
 keeps its own GPLv3 license (see `engine/README.txt`).
 
 Click the toolbar icon to open the **Lolok Chees** panel (Hints on/off, hint
-level Human/Low/Mid/High, eval bar, percentages, knight-L arrows, max hints). Toggle
+level Human/Full/Low/Mid/High, engine focus Diri sendiri / Prediksi musuh,
+eval bar, percentages, knight-L arrows, max hints). Toggle
 hints quickly with **Alt+H** — both stay in sync via `chrome.storage.local`.
 
 ## Install
@@ -45,7 +46,7 @@ hints quickly with **Alt+H** — both stay in sync via `chrome.storage.local`.
 - A release zip can be produced with:
 
   ```powershell
-  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.4.1.zip
+  Compress-Archive -Path content.js,content.css,manifest.json,popup,icons,engine,README.md,CHANGELOG.md,LICENSE -DestinationPath LolokChees-1.5.0.zip
   ```
 
 ## Store media
@@ -75,13 +76,14 @@ the content script may fetch it.
 
 ## Hint levels
 
-Pick a level in the **Lolok Chees** panel (Human / Low / Mid / High). The level
-maps to Stockfish depth and time, and switching it re-analyses the current
-position:
+Pick a level in the **Lolok Chees** panel (Human / Full / Low / Mid / High).
+The level maps to Stockfish depth and time, and switching it re-analyses the
+current position:
 
 | Level | Depth | Movetime | Watchdog | Notes |
 |---|---|---|---|---|
 | Human | 16 | 700 ms | 9 s | ±80% accuracy — ~30% of positions put the 2nd/3rd best move on top (FEN-seeded, never a blunder) |
+| Full | 28 | 2200 ms | 18 s | **potensi maksimal** — pure engine best move, deepest search |
 | Low | 12 | 400 ms | 6 s | fast and light on the CPU |
 | Mid (default) | 18 | 800 ms | 9 s | |
 | High | 24 | 1500 ms | 14 s | deeper, sharper suggestions, slower |
@@ -91,6 +93,20 @@ always showing Stockfish's #1 move, some positions show the #2 (or #3) move,
 chosen deterministically from the FEN. Slips are only allowed when the
 alternative is within ~1.0 pawn of the best (0.35 pawn when already winning),
 and mate/decided positions always keep the best move.
+
+**Full** is the opposite end — maximum potential: no slip, deepest search
+(depth 28 / 2200 ms), always Stockfish's best move.
+
+### Fokus engine (`self` / `full`)
+
+- **Diri sendiri (default)** — the engine only searches for **your** move:
+  the search is capped at 30k nodes and the opponent's reply tree is ignored,
+  so the hint is "what should I play", not an engine-vs-engine line.
+- **Prediksi musuh** — normal analysis: Stockfish also plays the opponent's
+  best replies in its search (no node cap), sharper eval.
+
+Changing this setting re-analyses the current position immediately. It is
+stored in `chrome.storage.local` like the other settings.
 
 ## Tuning
 

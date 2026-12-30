@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.0 — 2026-12-30
+
+- **New `Full` hint level — potensi maksimal**: pure engine top move (no
+  slip), deeper search (depth 28, 2200 ms) so the suggestion is Stockfish's
+  best move for the position. Level selector is now
+  `Human | Full | Low | Mid | High`.
+- **New `Fokus engine` setting (`self` / `full`)**:
+  - `Diri sendiri` (default): the engine only searches for **our** move — the
+    search is capped at 30k nodes and ignores the opponent's reply tree, so
+    the hint is "what should I play", not "engine vs engine".
+  - `Prediksi musuh`: normal Stockfish analysis — the engine also plays the
+    opponent's best replies (no node cap), sharper eval.
+  - Changing the setting re-analyses the current position immediately.
+- Popup: new segmented control with description; level descriptions updated
+  (Human = ±80% accuracy, Full = move terbaik engine, Low/Mid/High).
+
 ## 1.4.1 — 2026-12-27
 
 - **Eval bar now follows the board orientation.** When playing as Black

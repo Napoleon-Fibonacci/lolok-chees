@@ -81,6 +81,8 @@ body {
   font: 700 11px/1 ui-monospace, Consolas, monospace;
   color: var(--accent); background: var(--accent-soft);
   padding: 4px 8px; border-radius: 6px;
+  white-space: nowrap;
+  flex: none;
 }
 .range {
   -webkit-appearance: none; appearance: none;
@@ -110,6 +112,10 @@ body {
 }
 .seg.seg4 { grid-template-columns: repeat(4, 1fr); }
 .seg.seg4 .seg-btn { font-size: 11px; padding: 8px 0; }
+.seg.seg5 { grid-template-columns: repeat(5, 1fr); }
+.seg.seg5 .seg-btn { font-size: 10.5px; padding: 8px 0; }
+.seg.seg2 { grid-template-columns: repeat(2, 1fr); }
+.seg.seg2 .seg-btn { font-size: 11px; padding: 8px 0; }
 .seg-btn {
   appearance: none; border: none; cursor: pointer;
   background: transparent; color: var(--muted);

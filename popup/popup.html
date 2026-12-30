@@ -39,15 +39,30 @@
       <div class="seg-head">
         <div class="row-text">
           <div class="row-title">Level hint</div>
-          <div class="row-desc">Human = akurasi ±80%, ga 90-an</div>
+          <div class="row-desc" id="levelDesc">Mode potensial maksimal</div>
         </div>
         <span class="range-value" id="levelVal">Mid</span>
       </div>
-      <div class="seg seg4" role="radiogroup" aria-label="Level hint">
+      <div class="seg seg5" role="radiogroup" aria-label="Level hint">
         <button type="button" class="seg-btn" data-level="0">Human</button>
+        <button type="button" class="seg-btn" data-level="4">Full</button>
         <button type="button" class="seg-btn" data-level="1">Low</button>
         <button type="button" class="seg-btn" data-level="2">Mid</button>
         <button type="button" class="seg-btn" data-level="3">High</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="seg-head">
+        <div class="row-text">
+          <div class="row-title">Fokus engine</div>
+          <div class="row-desc" id="searchDesc">Fokus ke move kita, ga prediksi musuh</div>
+        </div>
+        <span class="range-value" id="searchVal">Diri sendiri</span>
+      </div>
+      <div class="seg seg2" role="radiogroup" aria-label="Fokus engine">
+        <button type="button" class="seg-btn" data-search="self">Diri sendiri</button>
+        <button type="button" class="seg-btn" data-search="full">Prediksi musuh</button>
       </div>
     </section>
 

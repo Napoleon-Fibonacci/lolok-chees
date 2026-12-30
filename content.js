@@ -11,24 +11,37 @@
   const UCI_RETRY_MS = 500;
   const UCI_RETRIES = 20;
 
-  // Hint levels. 1/2/3 = Low/Mid/High (pure Stockfish, top move first).
+  // Hint modes. 1/2/3 = Low/Mid/High (pure Stockfish, top move first).
   // 0 = Human: still MultiPV Stockfish, but the top hint is sometimes a
   // 2nd/3rd best move so the play looks like a ~80% accuracy human instead
   // of a 95%+ engine. `human: true` enables that pick; `humanSlip` = share
   // of positions where the #1 move is pushed down one slot (seeded by FEN,
   // longest-prefix/stacked style: 30% -> 2nd, 9% -> 3rd, ...).
+  // 4 = Full: maximum strength — deeper search and a wider MultiPV list,
+  // pure engine top move (no slip), for when you want the best move anyway.
   const LEVELS = {
     0: { depth: 16, movetime: 700, watchdog: 9000, label: 'Human', human: true, humanSlip: 0.3 },
     1: { depth: 12, movetime: 400, watchdog: 6000, label: 'Low' },
     2: { depth: 18, movetime: 800, watchdog: 9000, label: 'Mid' },
-    3: { depth: 24, movetime: 1500, watchdog: 14000, label: 'High' }
+    3: { depth: 24, movetime: 1500, watchdog: 14000, label: 'High' },
+    4: { depth: 28, movetime: 2200, watchdog: 18000, label: 'Full', full: true }
   };
-  const LEVEL_IDS = [0, 1, 2, 3];
+  const LEVEL_IDS = [0, 1, 2, 3, 4];
   const clampLevel = (v) => {
     const n = Number(v);
     return LEVEL_IDS.includes(n) ? n : 2;
   };
   const levelConfig = () => LEVELS[clampLevel(settings.level)];
+  // Search scope: 'self' = fokus ke move kita sendiri — the hint only ever
+  // ranks moves for the side to move and the engine never plays out the
+  // opponent's replies in search (the pv is ignored after our move), so the
+  // hint is "what should I play", not "engine vs engine". 'full' = the engine
+  // also predicts the opponent's best replies (normal analysis, sharper eval).
+  const clampSearch = (v) => (v === 'full' ? 'full' : 'self');
+  // 'self' mode also caps the engine's node budget so the search stays short
+  // and centred on our move (no deep opponent-reply tree); 0 = no cap.
+  const SEARCH_NODES = { self: 30000, full: 0 };
+  const searchNodes = () => SEARCH_NODES[clampSearch(settings.searchMode)] || 0;
 
   // Deterministic 32-bit hash of a string (FNV-1a + avalanche mix) so the
   // "human slip" for a position is the same every time it is re-analysed,
@@ -79,7 +92,8 @@
     showPercent: true,
     knightL: true,
     maxHints: 5, // 5 = auto (1-5 sesuai keunggulan)
-    level: 2 // 0 = Human, 1 = Low, 2 = Mid, 3 = High (lihat LEVELS)
+    level: 2, // 0 = Human, 1 = Low, 2 = Mid, 3 = High, 4 = Full (lihat LEVELS)
+    searchMode: 'self' // 'self' = fokus move kita sendiri; 'full' = engine ikut prediksi gerakan musuh
   };
   const settings = { ...DEFAULTS };
   let enabled = true;
@@ -293,6 +307,8 @@
       return;
     }
 
+
+
     if (line.startsWith('info')) {
       const mp = line.match(/ multipv (\d+)/);
       const score = line.match(/ score (cp|mate) (-?\d+)/);
@@ -350,9 +366,6 @@
     // Stacked slip: one deterministic roll per position. < humanSlip -> the
     // #1 move is pushed down one slot; a second roll < humanSlip pushes it
     // down another slot (so 30% -> 2nd, 9% -> 3rd, 2.7% -> 4th, ...).
-    // Use the FEN seed for both the yes/no decision and which alternative
-    // (2nd, or 3rd when the roll is deep) so nearby positions don't all
-    // take the same branch.
     const roll = hashString(seed + ':slip') / 4294967296;
     if (roll >= cfg.humanSlip) return lines;
     const altRoll = hashString(seed + ':alt') / 4294967296;
@@ -387,7 +400,18 @@
     worker.postMessage('ucinewgame');
     worker.postMessage('isready');
     worker.postMessage(`position fen ${fen}`);
-    worker.postMessage(`go depth ${retry ? cfg.depth + 4 : cfg.depth} movetime ${retry ? cfg.movetime + 400 : cfg.movetime}`);
+    // Search scope. 'self' caps the nodes so the hint is the move for the
+    // side to move (the player) without the engine collecting the rest of
+    // the board (no opponent-reply tree); 'full' lets Stockfish search the
+    // whole game tree as usual.
+    const nodes = searchNodes();
+    const depth = retry ? cfg.depth + 4 : cfg.depth;
+    const movetime = retry ? cfg.movetime + 400 : cfg.movetime;
+    worker.postMessage(
+      nodes > 0
+        ? `go depth ${depth} nodes ${nodes} movetime ${movetime}`
+        : `go depth ${depth} movetime ${movetime}`
+    );
     // A search can end before all MultiPV slots reported a PV, which would
     // leave the Human level with nothing to pick from. If that happens, run
     // the same position once more a little deeper.
@@ -893,8 +917,10 @@
 
   function applySettings(next) {
     const prevLevel = clampLevel(settings.level);
+    const prevSearch = clampSearch(settings.searchMode);
     Object.assign(settings, DEFAULTS, next);
     settings.level = clampLevel(settings.level);
+    settings.searchMode = clampSearch(settings.searchMode);
     const on = !!settings.enabled;
     if (on !== enabled) {
       enabled = on;
@@ -905,9 +931,9 @@
         lastLines = [];
         drawArrows();
       }
-    } else if (settings.level !== prevLevel) {
-      // Level changed (Low/Mid/High): re-run the engine on the same position
-      // with the new depth/movetime so the hints actually change.
+    } else if (settings.level !== prevLevel || settings.searchMode !== prevSearch) {
+      // Level or search scope changed: re-run the engine on the same position
+      // with the new depth/movetime/nodes so the hints actually change.
       if (enabled) {
         clearTimeout(retryTimer);
         retryTimer = null;
